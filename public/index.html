@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Farm.io</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+
+<style>
+  body, html { margin: 0; padding: 0; overflow: hidden; background-color: #2E8B57; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+  canvas { display: block; }
+
+  #game-ui { display: none; } 
+
+  #leaderboard { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, 0.6); color: white; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 18px; pointer-events: none; border: 2px solid #556B2F; }
+  #instructions { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.8); color: black; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 16px; pointer-events: none; border: 2px solid #32CD32; }
+
+  /* L'écran principal du menu */
+  #main-menu { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 100; flex-direction: column; }
+  
+  #death-message { display: none; color: #FF4500; font-size: 40px; font-weight: bold; text-shadow: 2px 2px 0px #000; margin-bottom: 20px; animation: pop 0.3s ease-out; }
+  @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  .menu-box { background-color: #FFF8DC; padding: 40px; border-radius: 20px; text-align: center; border: 6px solid #FFD700; box-shadow: 0px 10px 30px rgba(0,0,0,0.8); width: 350px; position: relative; }
+  .menu-box h1 { margin-top: 0; color: #228B22; font-size: 45px; text-shadow: 2px 2px 0px #FFD700; }
+  
+  .input-group { margin-bottom: 20px; text-align: left; }
+  .input-group label { font-weight: bold; font-size: 18px; color: #333; display: block; margin-bottom: 8px;}
+  #playerName { width: 90%; padding: 10px; font-size: 18px; border: 3px solid #ccc; border-radius: 10px; font-weight: bold;}
+  
+  .custom-select { width: 100%; padding: 10px; font-size: 16px; font-weight: bold; border: 3px solid #ccc; border-radius: 10px; cursor: pointer; }
+  #playerColor { width: 100%; height: 50px; border: none; border-radius: 10px; cursor: pointer; background: none; }
+  
+  .play-btn { background-color: #FF69B4; color: white; padding: 15px 40px; border: 4px solid #C71585; border-radius: 15px; font-size: 24px; font-weight: bold; cursor: pointer; box-shadow: 0px 5px 0px #A01069; width: 100%; transition: transform 0.1s; }
+  .play-btn:active { transform: translateY(5px); box-shadow: none; }
+  
+  .btn-green { background-color: #32CD32; border-color: #228B22; box-shadow: 0px 5px 0px #006400; }
+
+  .menu-icons { display: flex; justify-content: center; gap: 40px; margin-top: 25px; }
+  .icon-container { position: relative; text-align: center; }
+  
+  /* Icônes centrales du menu */
+  .material-symbols-outlined { 
+    font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 48; 
+    font-size: 45px !important; 
+    color: #888; 
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .material-symbols-outlined:hover { color: #FF69B4; transform: scale(1.1); }
+
+  /* L'emoji Devblog */
+  .icon-devblog {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 !important;
+    font-size: 45px !important; 
+    color: #FF0000; 
+    cursor: default;
+    transition: none;
+  }
+  .icon-devblog:hover { transform: none; color: inherit; }
+
+  .lang-menu {
+    display: none; position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+    background: white; border: 3px solid #ccc; border-radius: 15px; padding: 5px;
+    flex-direction: column; width: 190px; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    z-index: 200; max-height: 250px; overflow-y: auto;
+  }
+  .lang-menu::-webkit-scrollbar { width: 0px; }
+  .lang-menu div { display: flex; align-items: center; gap: 12px; padding: 10px; cursor: pointer; font-weight: bold; color: #333; font-size: 18px; transition: 0.2s; border-radius: 10px; }
+  .lang-menu div:hover { background: #FF69B4; color: white; }
+  .menu-flag { width: 28px; height: auto; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+  /* LE PANNEAU DEVBLOG - Totalement libre en haut à gauche */
+  .devblog-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background-color: rgba(255, 255, 255, 0.95); 
+    border: 4px solid #FF0000; 
+    border-radius: 15px;
+    padding: 15px;
+    width: 320px;
+    max-height: 400px;
+    overflow-y: auto;
+    text-align: left;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    z-index: 50; 
+  }
+  .devblog-panel::-webkit-scrollbar { width: 0px; }
+  
+  .devblog-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #ccc;
+    padding-bottom: 10px;
+  }
+  
+  .devblog-header h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #FF0000;
+  }
+  
+  .devblog-content {
+    font-size: 15px;
+    color: #333;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div id="main-menu">
+  
+  <div id="devblog-panel" class="devblog-panel">
+    <div class="devblog-header">
+      <span class="material-symbols-outlined icon-devblog" id="icon-speaker">campaign</span>
+      <h3 id="lbl-updatesTitle">Mises à jour</h3>
+    </div>
+    <div id="devblog-content" class="devblog-content"></div>
+  </div>
+
+  <div id="death-message">💀 VOUS AVEZ ÉTÉ ÉCRASÉ ! 💀</div>
+  
+  <div class="menu-box" id="box-main">
+    <h1>🌾 Farm.io</h1>
+    <div class="input-group">
+      <label id="lbl-pseudo">Votre Pseudo :</label>
+      <input type="text" id="playerName" value="Fermier" maxlength="12">
+    </div>
+    
+    <button class="play-btn" id="btn-play" onclick="joinServer()">JOUER EN LIGNE</button>
+    
+    <div class="menu-icons">
+      <div class="icon-container">
+        <span class="material-symbols-outlined" title="Personnaliser" onclick="toggleCustomMenu()">palette</span>
+      </div>
+      <div class="icon-container">
+        <span class="material-symbols-outlined" title="Changer la langue" onclick="toggleLangMenu()">language</span>
+        <div id="lang-menu" class="lang-menu">
+          <div onclick="setLanguage('fr')"><img src="https://flagcdn.com/w40/fr.png" class="menu-flag" alt="fr"> Français</div>
+          <div onclick="setLanguage('en')"><img src="https://flagcdn.com/w40/gb.png" class="menu-flag" alt="en"> English</div>
+          <div onclick="setLanguage('es')"><img src="https://flagcdn.com/w40/es.png" class="menu-flag" alt="es"> Español</div>
+          <div onclick="setLanguage('pt')"><img src="https://flagcdn.com/w40/pt.png" class="menu-flag" alt="pt"> Português</div>
+          <div onclick="setLanguage('de')"><img src="https://flagcdn.com/w40/de.png" class="menu-flag" alt="de"> Deutsch</div>
+          <div onclick="setLanguage('it')"><img src="https://flagcdn.com/w40/it.png" class="menu-flag" alt="it"> Italiano</div>
+          <div onclick="setLanguage('ru')"><img src="https://flagcdn.com/w40/ru.png" class="menu-flag" alt="ru"> Русский</div>
+          <div onclick="setLanguage('zh')"><img src="https://flagcdn.com/w40/cn.png" class="menu-flag" alt="zh"> 中文</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-box" id="box-custom" style="display: none;">
+    <h2 id="lbl-customTitle" style="margin-top:0; color:#FF69B4;">🎨 Personnalisation</h2>
+    
+    <div class="input-group">
+      <label id="lbl-color">Couleur du Tracteur :</label>
+      <input type="color" id="playerColor" value="#E63946">
+    </div>
+    
+    <div class="input-group">
+      <label id="lbl-hat">Chapeau :</label>
+      <select id="playerHat" class="custom-select">
+        <option value="none" id="opt-none">Aucun</option>
+        <option value="straw" id="opt-straw">Chapeau de paille</option>
+        <option value="beacon" id="opt-beacon">Gyrophare Police</option>
+        <option value="flag" id="opt-flag">Drapeau local</option>
+      </select>
+    </div>
+
+    <div class="input-group">
+      <label id="lbl-trail">Traînée Turbo :</label>
+      <select id="playerTrail" class="custom-select">
+        <option value="fire" id="opt-fire">Flammes classiques</option>
+        <option value="blue" id="opt-blue">Flammes bleues</option>
+        <option value="smoke" id="opt-smoke">Fumée noire</option>
+        <option value="rainbow" id="opt-rainbow">Arc-en-ciel</option>
+      </select>
+    </div>
+    
+    <button class="play-btn btn-green" id="btn-close" onclick="toggleCustomMenu()">VALIDER</button>
+  </div>
+
+</div>
+
+<div id="game-ui">
+  <div id="leaderboard">
+    <div id="lbl-lead" style="color: #FFD700; margin-bottom: 5px; text-align: center;">🏆 CLASSEMENT</div>
+    <div id="lb-content"></div>
+  </div>
+  <div id="instructions">🖱️ Souris = Diriger | ⚡ Clic ou ESPACE = Turbo</div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const flagImages = {};
+  const flagCodes = { fr: 'fr', en: 'gb', pt: 'pt', es: 'es', de: 'de', it: 'it', ru: 'ru', zh: 'cn' };
+  
+  for (let lang in flagCodes) {
+    flagImages[lang] = new Image();
+    flagImages[lang].src = `https://flagcdn.com/w40/${flagCodes[lang]}.png`;
+  }
+
+  const translations = {
+    fr: {
+      pseudo: "Votre Pseudo :", color: "Couleur du Tracteur :", play: "JOUER EN LIGNE", 
+      death: "💀 VOUS AVEZ ÉTÉ ÉCRASÉ ! 💀", lead: "🏆 CLASSEMENT", 
+      inst: "🖱️ Souris = Diriger | ⚡ Clic ou ESPACE = Turbo", 
+      crushed: "ÉCRASÉ !", defaultName: "Fermier", anon: "Anonyme",
+      customTitle: "🎨 Personnalisation", hat: "Chapeau :", trail: "Traînée Turbo :", close: "VALIDER",
+      none: "Aucun", straw: "Chapeau de paille", beacon: "Gyrophare", flag: "Drapeau local",
+      fire: "Flammes classiques", blue: "Flammes bleues", smoke: "Fumée noire", rainbow: "Arc-en-ciel",
+      updatesTitle: "Mises à jour",
+      defaultDevblogContent: "<strong>Patch 1.0:</strong><br>- Ajout du menu personnalisation<br>- Ajout du Devblog<br>- Correction des drapeaux"
+    },
+    en: {
+      pseudo: "Your Nickname:", color: "Tractor Color:", play: "PLAY ONLINE", 
+      death: "💀 YOU WERE CRUSHED! 💀", lead: "🏆 LEADERBOARD", 
+      inst: "🖱️ Mouse = Steer | ⚡ Click/SPACE = Turbo", 
+      crushed: "CRUSHED!", defaultName: "Farmer", anon: "Anonymous",
+      customTitle: "🎨 Customization", hat: "Hat:", trail: "Turbo Trail:", close: "CONFIRM",
+      none: "None", straw: "Straw Hat", beacon: "Police Beacon", flag: "Local Flag",
+      fire: "Classic Flames", blue: "Blue Flames", smoke: "Black Smoke", rainbow: "Rainbow",
+      updatesTitle: "Updates",
+      defaultDevblogContent: "<strong>Patch 1.0:</strong><br>- Added custom menu<br>- Added Devblog<br>- Flags fixed"
+    },
+    pt: {
+      pseudo: "Seu Apelido:", color: "Cor do Trator:", play: "JOGAR ONLINE", 
+      death: "💀 VOCÊ FOI ESMAGADO! 💀", lead: "🏆 CLASSIFICAÇÃO", 
+      inst: "🖱️ Mouse = Dirigir | ⚡ Clique/ESPAÇO = Turbo", 
+      crushed: "ESMAGADO!", defaultName: "Fazendeiro", anon: "Anônimo",
+      customTitle: "🎨 Personalização", hat: "Chapéu:", trail: "Rastro Turbo:", close: "CONFIRMAR",
+      none: "Nenhum", straw: "Chapéu de Palha", beacon: "Giroflex", flag: "Bandeira Local",
+      fire: "Chamas Clássicas", blue: "Chamas Azuis", smoke: "Fumaça Preta", rainbow: "Arco-íris",
+      updatesTitle: "Atualizações",
+      defaultDevblogContent: "<strong>Patch 1.0:</strong><br>- Adicionado menu customizado<br>- Adicionado Devblog<br>- Bandeiras corrigidas"
+    },
+    es: {
+      pseudo: "Tu Apodo:", color: "Color del Tractor:", play: "JUGAR EN LÍNEA", 
+      death: "💀 ¡FUISTE APLASTADO! 💀", lead: "🏆 CLASIFICACIÓN", 
+      inst: "🖱️ Ratón = Dirigir | ⚡ Clic/ESPACIO = Turbo", 
+      crushed: "¡APLASTADO!", defaultName: "Granjero", anon: "Anónimo",
+      customTitle: "🎨 Personalización", hat: "Sombrero:", trail: "Estela Turbo:", close: "CONFIRMAR",
+      none: "Ninguno", straw: "Sombrero de Paja", beacon: "Baliza Policial", flag: "Bandera Local",
+      fire: "Llamas Clásicas", blue: "Llamas Azules", smoke: "Humo Negro", rainbow: "Arcoíris",
+      updatesTitle: "Actualizaciones",
+      defaultDevblogContent: "<strong>Parche 1.0:</strong><br>- Añadido menú de personalización<br>- Añadido Devblog<br>- Banderas corregidas"
+    },
+    de: {
+      pseudo: "Dein Spitzname:", color: "Traktorfarbe:", play: "ONLINE SPIELEN", 
+      death: "💀 DU WURDEST ZERQUETSCHT! 💀", lead: "🏆 RANGLISTE", 
+      inst: "🖱️ Maus = Lenken | ⚡ Klick/LEERTASTE = Turbo", 
+      crushed: "ZERQUETSCHT!", defaultName: "Bauer", anon: "Anonym",
+      customTitle: "🎨 Anpassung", hat: "Hut:", trail: "Turbo-Spur:", close: "BESTÄTIGEN",
+      none: "Keiner", straw: "Strohhut", beacon: "Blaulicht", flag: "Lokale Flagge",
+      fire: "Klassische Flammen", blue: "Blaue Flammen", smoke: "Schwarzer Rauch", rainbow: "Regenbogen",
+      updatesTitle: "Updates",
+      defaultDevblogContent: "<strong>Patch 1.0:</strong><br>- Custom-Menü hinzugefügt<br>- Devblog hinzugefügt<br>- Flaggen repariert"
+    },
+    it: {
+      pseudo: "Tuo Nickname:", color: "Colore Trattore:", play: "GIOCA ONLINE", 
+      death: "💀 SEI STATO SCHIACCIATO! 💀", lead: "🏆 CLASSIFICA", 
+      inst: "🖱️ Mouse = Sterza | ⚡ Clic/SPAZIO = Turbo", 
+      crushed: "SCHIACCIATO!", defaultName: "Contadino", anon: "Anonimo",
+      customTitle: "🎨 Personalizzazione", hat: "Cappello:", trail: "Scia Turbo:", close: "CONFERMA",
+      none: "Nessuno", straw: "Cappello di Paglia", beacon: "Lampeggiante", flag: "Bandiera Locale",
+      fire: "Fiamme Classiche", blue: "Fiamme Blu", smoke: "Fumo Nero", rainbow: "Arcobaleno",
+      updatesTitle: "Aggiornamenti",
+      defaultDevblogContent: "<strong>Patch 1.0:</strong><br>- Aggiunto menu personalizzato<br>- Aggiunto Devblog<br>- Bandiere corrette"
+    },
+    ru: {
+      pseudo: "Ваш ник:", color: "Цвет трактора:", play: "ИГРАТЬ ОНЛАЙН", 
+      death: "💀 ВАС РАЗДАВИЛИ! 💀", lead: "🏆 РЕЙТИНГ", 
+      inst: "🖱️ Мышь = Рулить | ⚡ Клик/ПРОБЕЛ = Турбо", 
+      crushed: "РАЗДАВЛЕН!", defaultName: "Фермер", anon: "Аноним",
+      customTitle: "🎨 Настройка", hat: "Шляпа:", trail: "Турбо-след:", close: "ПОДТВЕРДИТЬ",
+      none: "Нет", straw: "Соломенная шляпа", beacon: "Мигалка", flag: "Местный флаг",
+      fire: "Огонь", blue: "Синий огонь", smoke: "Черный дым", rainbow: "Радуга",
+      updatesTitle: "Обновления",
+      defaultDevblogContent: "<strong>Патч 1.0:</strong><br>- Добавлено меню настройки<br>- Добавлен Девблог<br>- Исправлены флаги"
+    },
+    zh: {
+      pseudo: "你的昵称：", color: "拖拉机颜色：", play: "在线游玩", 
+      death: "💀 你被碾碎了！ 💀", lead: "🏆 排行榜", 
+      inst: "🖱️ 鼠标 = 转向 | ⚡ 点击/空格 = 涡轮增压", 
+      crushed: "已碾碎！", defaultName: "农夫", anon: "匿名",
+      customTitle: "🎨 个性化", hat: "帽子：", trail: "涡轮轨迹：", close: "确认",
+      none: "无", straw: "草帽", beacon: "警灯", flag: "当地旗帜",
+      fire: "经典火焰", blue: "蓝色火焰", smoke: "黑烟", rainbow: "彩虹",
+      updatesTitle: "更新",
+      defaultDevblogContent: "<strong>补丁 1.0:</strong><br>- 添加了自定义菜单<br>- 添加了开发日志<br>- 修复了旗帜"
+    }
+  };
+
+  let currentLang = 'fr';
+
+  function toggleLangMenu() {
+    let menu = document.getElementById('lang-menu');
+    menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  function toggleCustomMenu() {
+    let mainBox = document.getElementById('box-main');
+    let customBox = document.getElementById('box-custom');
+    if (customBox.style.display === 'none') {
+      mainBox.style.display = 'none';
+      customBox.style.display = 'block';
+    } else {
+      customBox.style.display = 'none';
+      mainBox.style.display = 'block';
+    }
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang;
+    let t = translations[lang];
+    
+    document.getElementById('lbl-pseudo').innerText = t.pseudo;
+    document.getElementById('btn-play').innerText = t.play;
+    document.getElementById('death-message').innerText = t.death;
+    document.getElementById('lbl-lead').innerText = t.lead;
+    document.getElementById('instructions').innerText = t.inst;
+    
+    document.getElementById('lbl-updatesTitle').innerText = t.updatesTitle;
+    
+    document.getElementById('lbl-customTitle').innerText = t.customTitle;
+    document.getElementById('lbl-color').innerText = t.color;
+    document.getElementById('lbl-hat').innerText = t.hat;
+    document.getElementById('lbl-trail').innerText = t.trail;
+    document.getElementById('btn-close').innerText = t.close;
+    
+    document.getElementById('opt-none').innerText = t.none;
+    document.getElementById('opt-straw').innerText = t.straw;
+    document.getElementById('opt-beacon').innerText = t.beacon;
+    document.getElementById('opt-flag').innerText = t.flag;
+    document.getElementById('opt-fire').innerText = t.fire;
+    document.getElementById('opt-blue').innerText = t.blue;
+    document.getElementById('opt-smoke').innerText = t.smoke;
+    document.getElementById('opt-rainbow').innerText = t.rainbow;
+
+    // Le contenu du devblog change selon la langue
+    document.getElementById('devblog-content').innerHTML = t.defaultDevblogContent;
+
+    let defaultNames = Object.values(translations).map(trans => trans.defaultName);
+    let pseudoInput = document.getElementById('playerName');
+    if (defaultNames.includes(pseudoInput.value)) {
+      pseudoInput.value = t.defaultName;
+    }
+
+    document.getElementById('lang-menu').style.display = 'none';
+  }
+
+  // Initialisation du Devblog au chargement (Les couleurs sont maintenant définies "en dur" ici)
+  function initDevblog() {
+    let devblogColor = "#FF0000"; // Couleur du contour
+    document.getElementById('devblog-panel').style.borderColor = devblogColor;
+    document.getElementById('icon-speaker').style.color = devblogColor;
+    document.getElementById('lbl-updatesTitle').style.color = devblogColor;
+    
+    // Le texte est tiré de la traduction de base (Français)
+    document.getElementById('devblog-content').innerHTML = translations.fr.defaultDevblogContent;
+  }
+
+  initDevblog();
+
+  // --- LOGIQUE DU JEU ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+
+  const socket = io(); 
+  const WORLD_WIDTH = 3000;
+  const WORLD_HEIGHT = 3000;
+  
+  let camera = { x: 0, y: 0 };
+  let otherPlayers = {};
+  let myId = null;
+  let me = { x: WORLD_WIDTH/2, y: WORLD_HEIGHT/2, size: 35, color: '#E63946', hat: 'none', trail: 'fire', lang: 'fr', angle: 0, score: 10, name: "Spectateur", isBoosting: false };
+  
+  let mouse = { x: canvas.width/2, y: canvas.height/2 };
+  let crops = {};
+  let floatingTexts = [];
+  
+  let gameStarted = false;
+  let rawIsBoosting = false;
+
+  document.getElementById('playerName').addEventListener('keypress', function (e) { if (e.key === 'Enter') joinServer(); });
+  window.addEventListener('mousedown', () => { if(gameStarted) rawIsBoosting = true; });
+  window.addEventListener('mouseup', () => rawIsBoosting = false);
+  window.addEventListener('keydown', (e) => { if(e.code === 'Space' && gameStarted) rawIsBoosting = true; });
+  window.addEventListener('keyup', (e) => { if(e.code === 'Space') rawIsBoosting = false; });
+  window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+  function addFloatingText(text, x, y, color) {
+    floatingTexts.push({ text: text, x: x, y: y, alpha: 1, color: color });
+  }
+
+  function joinServer() {
+    let nameInput = document.getElementById('playerName').value;
+    me.name = nameInput.trim() === "" ? translations[currentLang].anon : nameInput;
+    me.color = document.getElementById('playerColor').value;
+    me.hat = document.getElementById('playerHat').value;
+    me.trail = document.getElementById('playerTrail').value;
+    me.lang = currentLang;
+    
+    document.getElementById('death-message').style.display = 'none';
+    socket.emit('joinGame', { name: me.name, color: me.color, hat: me.hat, trail: me.trail, lang: me.lang });
+  }
+
+  socket.on('gameJoined', (playerData) => {
+    me.x = playerData.x; me.y = playerData.y; me.score = playerData.score;
+    document.getElementById('main-menu').style.display = 'none';
+    document.getElementById('game-ui').style.display = 'block';
+    gameStarted = true;
+  });
+
+  socket.on('init', (data) => {
+    myId = socket.id;
+    crops = data.crops;
+    for (let id in data.players) {
+      if (id !== myId) otherPlayers[id] = data.players[id];
+    }
+  });
+
+  socket.on('newPlayer', (data) => { otherPlayers[data.id] = data.player; });
+  socket.on('playerDisconnect', (id) => { delete otherPlayers[id]; });
+
+  socket.on('playerMoved', (data) => {
+    if (otherPlayers[data.id]) {
+      otherPlayers[data.id].x = data.x;
+      otherPlayers[data.id].y = data.y;
+      otherPlayers[data.id].angle = data.angle;
+      otherPlayers[data.id].score = data.score;
+      otherPlayers[data.id].isBoosting = data.isBoosting;
+    }
+  });
+
+  socket.on('cropEaten', (data) => {
+    delete crops[data.cropId]; 
+    crops[data.newCrop.id] = data.newCrop; 
+    
+    if (data.eaterId === myId && gameStarted) {
+      let gained = Math.round(data.newScore - me.score);
+      me.score = data.newScore;
+      if (gained > 0) addFloatingText("+" + gained, me.x, me.y, gained > 5 ? "#00FFFF" : "#FFD700");
+    } else if (otherPlayers[data.eaterId]) {
+      otherPlayers[data.eaterId].score = data.newScore;
+    }
+    if (gameStarted) updateLeaderboard();
+  });
+
+  socket.on('playerKilled', (data) => {
+    if (data.predatorId === myId && gameStarted) {
+      let gained = Math.round(data.predatorNewScore - me.score);
+      me.score = data.predatorNewScore;
+      if(gained > 0) {
+        addFloatingText(translations[currentLang].crushed + " (+" + gained + ")", me.x, me.y - 20, "#FF4500");
+      }
+    } else if (otherPlayers[data.predatorId]) {
+      otherPlayers[data.predatorId].score = data.predatorNewScore;
+    }
+    if (otherPlayers[data.preyId]) delete otherPlayers[data.preyId];
+    if (gameStarted) updateLeaderboard();
+  });
+
+  socket.on('youDied', () => {
+    gameStarted = false;
+    rawIsBoosting = false;
+    me.isBoosting = false;
+    document.getElementById('box-custom').style.display = 'none';
+    document.getElementById('box-main').style.display = 'block';
+    document.getElementById('main-menu').style.display = 'flex';
+    document.getElementById('death-message').style.display = 'block';
+    document.getElementById('game-ui').style.display = 'none';
+  });
+
+  function updateLeaderboard() {
+    let all = [];
+    if (gameStarted) all.push({ name: me.name, score: me.score, color: me.color });
+    for(let id in otherPlayers) all.push({ name: otherPlayers[id].name, score: otherPlayers[id].score, color: otherPlayers[id].color });
+    all.sort((a,b) => b.score - a.score);
+    
+    let html = "";
+    all.slice(0, 10).forEach((p, i) => {
+      html += `<div style="color: ${p.color}; padding: 3px 0;">${i+1}. ${p.name} - ${Math.floor(p.score)}</div>`;
+    });
+    document.getElementById('lb-content').innerHTML = html;
+  }
+
+  // --- MOTEUR DE DESSIN ---
+  function drawTractor(t) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.rotate((t.angle || 0) + Math.PI / 2);
+
+    let baseSize = 35 + (t.score / 5);
+    if(baseSize > 150) baseSize = 150;
+    let w = baseSize; let h = baseSize * 1.4; 
+
+    // 1. DESSIN DE LA TRAÎNÉE
+    if (t.isBoosting && t.score > 15 && gameStarted) {
+      ctx.beginPath(); ctx.moveTo(-w/4, h/2); ctx.lineTo(w/4, h/2); ctx.lineTo(0, h/2 + w/1.5);
+      
+      if (t.trail === 'blue') {
+        ctx.fillStyle = "#00BFFF";
+      } else if (t.trail === 'smoke') {
+        ctx.fillStyle = "#333333";
+      } else if (t.trail === 'rainbow') {
+        let hue = (Date.now() / 5) % 360;
+        ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+      } else {
+        ctx.fillStyle = "#FF4500"; 
+      }
+      ctx.fill();
+    }
+
+    // 2. LE TRACTEUR
+    ctx.fillStyle = "#222";
+    ctx.fillRect(-w/2 - w/6, 0, w/4, h/2.5); ctx.fillRect(w/2 - w/12, 0, w/4, h/2.5); 
+    ctx.fillRect(-w/2 - w/8, -h/2.2, w/5, h/3); ctx.fillRect(w/2 - w/10, -h/2.2, w/5, h/3); 
+
+    ctx.fillStyle = t.color;
+    ctx.beginPath(); ctx.roundRect(-w/2, -h/2, w, h, w/6); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.beginPath(); ctx.roundRect(-w/3, -h/6, w/1.5, h/2, w/8); ctx.fill(); ctx.stroke();
+    
+    ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(w/3, -h/2.5, w/8, 0, Math.PI * 2); ctx.fill();
+
+    // 3. LES CHAPEAUX
+    if (t.hat === 'straw') {
+      ctx.fillStyle = "#F4D03F"; ctx.strokeStyle = "#B7950B"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -h/6, w/1.4, 0, Math.PI*2); ctx.fill(); ctx.stroke(); 
+      ctx.beginPath(); ctx.arc(0, -h/6, w/2.5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); 
+    } else if (t.hat === 'beacon') {
+      let isRed = (Date.now() % 400 < 200);
+      ctx.fillStyle = isRed ? "#FF0000" : "#0000FF";
+      ctx.fillRect(-w/6, -h/2.5 - w/4, w/3, w/4);
+      ctx.strokeStyle = "black"; ctx.lineWidth = 1; ctx.strokeRect(-w/6, -h/2.5 - w/4, w/3, w/4);
+      if (isRed) {
+        ctx.fillStyle = "rgba(255, 0, 0, 0.4)";
+        ctx.beginPath(); ctx.arc(0, -h/2.5 - w/8, w, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(0, 0, 255, 0.4)";
+        ctx.beginPath(); ctx.arc(0, -h/2.5 - w/8, w, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (t.hat === 'flag') {
+      ctx.strokeStyle = "#888"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, -h/4); ctx.lineTo(0, -h/1.5); ctx.stroke(); 
+      
+      let playerLang = t.lang || 'fr'; 
+      if (flagImages[playerLang] && flagImages[playerLang].complete) {
+        ctx.drawImage(flagImages[playerLang], -12, -h/1.5 - 8, 24, 16);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function gameLoop() {
+    let time = Date.now() / 150;
+
+    if (gameStarted) {
+      let mySize = 35 + (me.score / 5);
+      if(mySize > 150) mySize = 150;
+      
+      let baseSpeed = Math.max(1.5, 4 - (mySize / 50)); 
+      me.isBoosting = rawIsBoosting && me.score > 15;
+      let speed = me.isBoosting ? baseSpeed * 2.5 : baseSpeed;
+      if (me.isBoosting) me.score -= 0.6; 
+      
+      let targetWorldX = mouse.x + camera.x;
+      let targetWorldY = mouse.y + camera.y;
+      let dx = targetWorldX - me.x;
+      let dy = targetWorldY - me.y;
+      let dist = Math.hypot(dx, dy);
+      
+      let hasMoved = dist > 3;
+      if (hasMoved) {
+        me.x += (dx / dist) * speed; me.y += (dy / dist) * speed;
+        me.angle = Math.atan2(dy, dx);
+      }
+
+      me.x = Math.max(mySize/2, Math.min(WORLD_WIDTH - mySize/2, me.x));
+      me.y = Math.max(mySize/2, Math.min(WORLD_HEIGHT - mySize/2, me.y));
+
+      if (hasMoved || me.isBoosting) {
+        socket.emit('playerMovement', { x: me.x, y: me.y, angle: me.angle, score: me.score, isBoosting: me.isBoosting });
+      }
+
+      for(let id in crops) {
+        if(Math.hypot(me.x - crops[id].x, me.y - crops[id].y) < mySize) {
+          socket.emit('eatCrop', id);
+          delete crops[id]; 
+        }
+      }
+
+      for (let id in otherPlayers) {
+        let other = otherPlayers[id];
+        let otherSize = 35 + (other.score / 5);
+        if (Math.hypot(me.x - other.x, me.y - other.y) < (mySize + otherSize) / 2.5) {
+          if (me.score > other.score * 1.2) {
+            socket.emit('tryKill', id);
+          }
+        }
+      }
+
+      camera.x = me.x - canvas.width / 2; camera.y = me.y - canvas.height / 2;
+    } else {
+      camera.x += 1; camera.y += 1;
+    }
+
+    camera.x = Math.max(0, Math.min(camera.x, WORLD_WIDTH - canvas.width));
+    camera.y = Math.max(0, Math.min(camera.y, WORLD_HEIGHT - canvas.height));
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); 
+    ctx.translate(-camera.x, -camera.y);
+
+    ctx.fillStyle = '#7CFC00'; ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 1;
+    for(let i = 0; i <= WORLD_WIDTH; i+=50) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_HEIGHT); ctx.stroke(); }
+    for(let i = 0; i <= WORLD_HEIGHT; i+=50) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(WORLD_WIDTH, i); ctx.stroke(); }
+    ctx.strokeStyle = '#3CB371'; ctx.lineWidth = 20; ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for(let id in crops) {
+      let c = crops[id];
+      if (c.rare) {
+        let pulseRadius = 18 + Math.sin(time + c.pulseOffset) * 6;
+        ctx.fillStyle = "rgba(255, 215, 0, 0.6)"; 
+        ctx.beginPath(); ctx.arc(c.x, c.y, pulseRadius, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "32px Arial"; 
+      } else {
+        ctx.font = "24px Arial"; 
+      }
+      ctx.fillText("🌾", c.x, c.y);
+    }
+
+    let drawList = gameStarted ? [me] : [];
+    for(let id in otherPlayers) {
+      otherPlayers[id].size = 35 + (otherPlayers[id].score / 5);
+      drawList.push(otherPlayers[id]);
+    }
+    if(gameStarted) me.size = 35 + (me.score / 5);
+    
+    drawList.sort((a,b) => a.size - b.size).forEach(t => {
+      drawTractor(t);
+      ctx.font = "bold 14px Arial"; ctx.fillStyle = "white"; ctx.lineWidth = 3; ctx.strokeStyle = "black";
+      let nameText = t.name + " (" + Math.floor(t.score) + ")";
+      ctx.strokeText(nameText, t.x, t.y - t.size);
+      ctx.fillText(nameText, t.x, t.y - t.size);
+    });
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      let ft = floatingTexts[i];
+      ctx.globalAlpha = ft.alpha;
+      ctx.font = "900 32px Arial"; 
+      ctx.lineWidth = 5; ctx.strokeStyle = "black"; ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.globalAlpha = 1; 
+      ft.y -= 1.5; ft.alpha -= 0.02;
+      if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+    }
+
+    ctx.restore();
+
+    if (gameStarted) {
+      ctx.save();
+      
+      let mapRadius = 90; 
+      let margin = 15;
+      let mapCenterX = margin + mapRadius; 
+      let mapCenterY = margin + mapRadius; 
+      let scale = (mapRadius * 2) / WORLD_WIDTH; 
+
+      ctx.beginPath();
+      ctx.arc(mapCenterX, mapCenterY, mapRadius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+      ctx.fill();
+      ctx.clip(); 
+
+      for (let id in crops) {
+        let c = crops[id];
+        let cx = mapCenterX - mapRadius + (c.x * scale);
+        let cy = mapCenterY - mapRadius + (c.y * scale);
+        
+        ctx.beginPath();
+        if (c.rare) {
+          ctx.fillStyle = "#00FFFF"; 
+          ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+        } else {
+          ctx.fillStyle = "#FFD700"; 
+          ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      let myMapX = mapCenterX - mapRadius + (me.x * scale);
+      let myMapY = mapCenterY - mapRadius + (me.y * scale);
+      let playerPulse = 5 + Math.sin(Date.now() / 150) * 2; 
+
+      ctx.beginPath();
+      ctx.arc(myMapX, myMapY, playerPulse, 0, Math.PI * 2); 
+      ctx.fillStyle = me.color; 
+      ctx.fill();
+      ctx.lineWidth = 2.5; 
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.stroke();
+
+      ctx.restore(); 
+
+      ctx.beginPath();
+      ctx.arc(mapCenterX, mapCenterY, mapRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#FFD700";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  gameLoop();
+</script>
+</body>
+</html>
